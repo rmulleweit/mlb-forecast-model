@@ -2,6 +2,7 @@
 
 ## About This Project
 
+This project predicts who will win Major League Baseball games before they start. For every game, the model looks at two things: how strong each team has been playing, using a rating that goes up when a team wins and down when it loses, and how good each team's starting pitcher has been in his recent starts, based on strikeouts, walks and home runs allowed. It combines those into a win probability, like "Phillies 56%, Rays 44%." I built it in Python using six seasons of real MLB data (2021–2026). I trained it on 2021–2025, then tested it on the 2026 season, which it had never seen. It picked the winner in 56.2% of 2,430 games, beating simple strategies like always picking the home team (52.8%) or picking the team with the better record (54.0%). That may sound low, but baseball is the hardest major sport to predict, and even the best models land in the high 50s. I also tested ideas that didn't work, like rest days and bullpen fatigue, and I documented them rather than hiding them. The model can now make daily predictions for the 2027 season.
 
 ## 2026 Season Results (out-of-sample)
 
