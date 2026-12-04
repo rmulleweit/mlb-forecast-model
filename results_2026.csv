@@ -1,0 +1,6 @@
+model,accuracy,brier,log_loss
+Version 1 Elo,55.2675,0.2467,0.6865
+Always pick home team,52.8395,0.2492,0.6915
+Pick better record,53.9918,0.2485,0.6902
+Elo only (carryover + margin),55.9259,0.2454,0.6838
+Full model,56.214,0.2449,0.6827

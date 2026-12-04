@@ -2,78 +2,121 @@
 
 An independent MLB forecasting project. The model gives a win probability for every game using only information available **before first pitch**, then grades each forecast against the final result. Hits and misses both stay on the record.
 
-## 2026 Season Results
+## 2026 Season Results (out-of-sample)
 
-Tested on all **2,430 regular-season games** of the 2026 MLB season. Each prediction uses only games already played (no future data).
+The model was **tuned on 2022–2025 and tested once on 2026**, a season it never saw. Every prediction uses only games already played.
 
-| Model | Winners picked | Brier score (lower is better) |
-|---|---|---|
-| Coin flip | 50.0% | 0.2500 |
-| Always pick home team | 52.8% | 0.2492 |
-| Pick team with better record | 54.0% | 0.2485 |
-| **Elo model** | **55.3%** | **0.2467** |
+![Model vs baselines](model_comparison.png)
 
-The Elo model beats both baselines. The gain over the better-record baseline is modest (about 1.3 points), which is typical for baseball: it is the hardest major sport to predict, and even the best public models top out in the high 50s.
+| Model | Winners picked | Brier score (lower is better) | Log loss |
+|---|---|---|---|
+| Coin flip | 50.0% | 0.2500 | 0.6931 |
+| Always pick home team | 52.8% | 0.2492 | 0.6915 |
+| Pick team with better record | 54.0% | 0.2485 | 0.6902 |
+| Version 1: Elo, reset to 1500 each season | 55.3% | 0.2467 | 0.6865 |
+| Elo with season carryover + margin of victory | 55.9% | 0.2454 | 0.6838 |
+| **Full model: Elo + starting pitchers** | **56.2%** | **0.2449** | **0.6827** |
+
+Tested on **2,430 games** (2026), tuned on **9,734 games** (2022–2025), with 2021 as a warm-up season.
+
+The gains are small in percentage points, which is normal for baseball: it is the hardest major sport to predict, and even the best public models top out in the high 50s. The Brier score and log loss show the probabilities themselves improving at every step.
 
 ### Calibration
 
-When the model says a team has a 57% chance, does that team win about 57% of the time?
+When the model says a team has a 62% chance, does it win about 62% of the time?
 
 | Favorite's predicted win % | Games | Actual win % |
 |---|---|---|
-| 52.5% | 1,446 | 53.1% |
-| 56.9% | 765 | 57.5% |
-| 61.7% | 185 | 60.0% |
-| 66.7% | 34 | 70.6% |
+| 52.5% | 1,166 | 54.3% |
+| 57.3% | 787 | 53.4% |
+| 61.9% | 356 | 65.2% |
+| 66.6% | 102 | 66.7% |
+| 72.3% | 19 | 68.4% |
 
-![Calibration](calibration.png)
-
-### Ratings through the season
-
-![Elo ratings](elo_ratings.png)
-
-Final top 3: Milwaukee Brewers (1580), Los Angeles Dodgers (1560), Tampa Bay Rays (1555).
-Biggest upset: Athletics win 7-3 at Boston on August 8 with a 31% pregame chance.
+![Calibration](calibration_v2.png)
 
 ## How the Model Works
 
-1. Every team starts the season at a rating of 1500.
-2. Before each game, the rating gap is turned into a win probability. The home team gets a 24-point boost (about a 53.5% edge between equal teams).
-3. After the game, the winner takes rating points from the loser. Upsets move ratings more than expected results.
-4. K (how fast ratings move) was tested from 2 to 12; K = 6 performed best.
+The model combines two pregame signals in a logistic regression:
 
-## Limitations
+**1. Team strength (Elo rating)**
+- Every team has a rating that rises with wins and falls with losses, weighted by how surprising the result was and the margin of victory.
+- Between seasons, each team keeps 70% of its distance from average, so April forecasts are not starting from zero.
+- 100 Elo points of advantage is worth roughly **10 percentage points** of win probability.
 
-- **K was chosen using 2026 data**, so the 55.3% is slightly optimistic. Next version: choose K on 2021–2025 and test on 2026.
-- **All teams start at 1500**, so early-season forecasts know nothing about team quality. Carrying over last season's ratings should help.
-- **No starting pitchers yet**, which are the biggest single-game factor in baseball.
+**2. Starting pitcher quality (FIP-style rating)**
+- Built from each starter's strikeouts, walks, hit batters and home runs allowed in **previous starts only** (FIP measures the outcomes a pitcher controls most).
+- Small samples are blended toward league average (60 innings of "average" added), and last season's stats count at 70%.
+- A 1-run edge in starter FIP is worth roughly **5 percentage points** of win probability.
+
+**Home field** adds about 3 percentage points.
+
+Best-rated starters at the end of 2026: Chris Sale (2.71), Tarik Skubal (2.75), Jacob Misiorowski (2.82), Cristopher Sánchez (2.98), Paul Skenes (3.00).
+
+## What Didn't Work
+
+Features were kept only if removing them made the **2025 validation season** noticeably worse (log loss change of at least 0.0005), so the 2026 test stayed untouched.
+
+| Idea tested | Effect on 2025 log loss when removed | Decision |
+|---|---|---|
+| Elo rating | +0.0081 (big loss without it) | Kept |
+| Starting pitcher rating | +0.0014 | Kept |
+| Rest days (days off before the game) | −0.0006 (model was *better* without it) | Dropped |
+| Bullpen fatigue (relief outs in the last 3 days) | +0.0001, with the wrong sign | Dropped |
+
+Rest and bullpen workload sound important, but at the game level they added noise, not signal. One likely reason: the bullpen measure is an estimate (team outs minus starter outs), not actual reliever usage.
 
 ## Roadmap
 
 - [x] Collect 2026 game results
 - [x] Home-team and better-record baselines
 - [x] Elo model with calibration check
-- [ ] Add 2021–2025 seasons for a true out-of-sample test
-- [ ] Starting pitcher adjustment
-- [ ] Bullpen fatigue and rest days
-- [ ] Daily forecasts for the 2027 season
+- [x] Add 2021–2025 seasons for a true out-of-sample test
+- [x] Starting pitcher adjustment
+- [x] Bullpen fatigue and rest days (tested, not kept; see above)
+- [x] Daily forecasts for the 2027 season
+- [ ] Lineups and platoon splits (batter vs. pitcher handedness)
+- [ ] Park factors
+- [ ] Publish daily forecasts and a running 2027 record
+
+## Daily Forecasts (2027)
+
+```
+python3 get_data.py 2027      # add the latest 2027 results (about 1 minute)
+python3 build_model.py        # update ratings
+python3 predict_today.py      # today's forecasts
+```
+
+Example output:
+```
+Tampa Bay Rays          43.7%   @   Philadelphia Phillies   56.3%
+   Starters: Nick Martinez (FIP 4.05) vs Zack Wheeler (FIP 3.23)
+   Elo: 1533 vs 1523   Pick: Philadelphia Phillies
+```
+Forecasts are saved to `forecasts/YYYY-MM-DD.csv`. Use `python3 predict_today.py 2027-04-01` for any date.
+
+## How to Run
+
+```
+pip3 install -r requirements.txt
+python3 get_data.py           # download 2021-2026 (3-5 minutes, only needed once)
+python3 build_model.py        # tune, train, and test (about 1 minute)
+```
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `elo_model.py` | Runs the Elo model, baselines, calibration, and charts |
-| `games_2026.csv` | Every 2026 regular-season game: date, teams, final score |
-| `elo_predictions_2026.csv` | The model's pregame win probability for every game |
-| `step1_get_games.py` | Downloads games for multiple seasons from the MLB Stats API |
-
-## How to Run
-
-```
-pip install -r requirements.txt
-python elo_model.py
-```
+| `get_data.py` | Downloads games, probable starters, and pitcher game logs from the MLB Stats API |
+| `features.py` | Pregame features: Elo, pitcher ratings, rest, bullpen (all leak-free) |
+| `build_model.py` | Tunes, selects features, trains on 2022–2025, tests on 2026, saves charts |
+| `predict_today.py` | Forecasts for any date using the saved model |
+| `data/` | 14,601 games and 52,226 pitcher appearances, 2021–2026 |
+| `predictions_2026.csv` | Pregame probability and features for every 2026 game |
+| `results_2026.csv`, `feature_tests_2025.csv` | The results tables above |
+| `model_state.json` | Saved ratings and model weights used by `predict_today.py` |
+| `elo_model.py`, `games_2026.csv`, `elo_predictions_2026.csv` | Version 1 (Elo only, 2026) |
 
 ## Data
 
-Game results from the public MLB Stats API. This is a noncommercial research project; forecasts are for analysis, not betting advice.
+Game results, probable pitchers, and pitcher game logs from the public MLB Stats API. This is a noncommercial research project; forecasts are for analysis, not betting advice.
