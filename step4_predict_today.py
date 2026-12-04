@@ -2,13 +2,13 @@
 # Pulls today's schedule and probable starters from the MLB Stats API
 # and gives a win probability for every game.
 #
-# Run:  python3 predict_today.py               (today)
-#       python3 predict_today.py 2027-04-01    (any date)
+# Run:  python3 step4_predict_today.py               (today)
+#       python3 step4_predict_today.py 2027-04-01    (any date)
 #
 # During the season, refresh the model each morning first:
-#   python3 get_data.py 2027
-#   python3 build_model.py
-#   python3 predict_today.py
+#   python3 step1_get_data.py 2027
+#   python3 step3_build_model.py
+#   python3 step4_predict_today.py
 
 import json
 import math
@@ -19,13 +19,13 @@ from datetime import date
 
 import requests
 
-from features import TEAM_RENAMES, LeagueState, to_date
+from step2_features import TEAM_RENAMES, LeagueState, to_date
 
 API = "https://statsapi.mlb.com/api/v1"
 
 
 # ---------- Load the saved model ----------
-with open("model_state.json") as f:
+with open("results/model_state.json") as f:
     saved = json.load(f)
 
 s = saved["settings"]
@@ -101,8 +101,8 @@ for r in rows:
     print(f"   Starters: {r['away_pitcher']} (FIP {r['away_pitcher_fip']}) vs {r['home_pitcher']} (FIP {r['home_pitcher_fip']})")
     print(f"   Elo: {r['away_elo']} vs {r['home_elo']}   Pick: {r['pick']}\n")
 
-os.makedirs("forecasts", exist_ok=True)
-path = f"forecasts/{day}.csv"
+os.makedirs("results/forecasts", exist_ok=True)
+path = f"results/forecasts/{day}.csv"
 with open(path, "w") as f:
     f.write(",".join(rows[0].keys()) + "\n")
     for r in rows:

@@ -2,8 +2,8 @@
 # 1. Every regular-season game: teams, final score, probable starting pitchers, innings
 # 2. Game-by-game logs for every probable starting pitcher (innings, K, BB, HR...)
 #
-# Run once:  python3 get_data.py          (all seasons, about 3-5 minutes)
-# Update:    python3 get_data.py 2027     (re-download only 2027 and add it to the files)
+# Run once:  python3 step1_get_data.py          (all seasons, about 3-5 minutes)
+# Update:    python3 step1_get_data.py 2027     (re-download only 2027 and add it to the files)
 
 import os
 import sys

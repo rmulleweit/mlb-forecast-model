@@ -8,7 +8,7 @@ This project predicts who will win Major League Baseball games before they start
 
 The model was **tuned on 2022–2025 and tested once on 2026**, a season it never saw. Every prediction uses only games already played.
 
-![Model vs baselines](model_comparison.png)
+![Model vs baselines](results/model_comparison.png)
 
 | Model | Winners picked | Brier score (lower is better) | Log loss |
 |---|---|---|---|
@@ -35,7 +35,7 @@ When the model says a team has a 62% chance, does it win about 62% of the time?
 | 66.6% | 102 | 66.7% |
 | 72.3% | 19 | 68.4% |
 
-![Calibration](calibration_v2.png)
+![Calibration](results/calibration_v2.png)
 
 ## How the Model Works
 
@@ -84,9 +84,9 @@ Rest and bullpen workload sound important, but at the game level they added nois
 ## Daily Forecasts (2027)
 
 ```
-python3 get_data.py 2027      # add the latest 2027 results (about 1 minute)
-python3 build_model.py        # update ratings
-python3 predict_today.py      # today's forecasts
+python3 step1_get_data.py 2027     # add the latest 2027 results (about 1 minute)
+python3 step3_build_model.py       # update ratings
+python3 step4_predict_today.py     # today's forecasts
 ```
 
 Example output:
@@ -95,29 +95,32 @@ Tampa Bay Rays          43.7%   @   Philadelphia Phillies   56.3%
    Starters: Nick Martinez (FIP 4.05) vs Zack Wheeler (FIP 3.23)
    Elo: 1533 vs 1523   Pick: Philadelphia Phillies
 ```
-Forecasts are saved to `forecasts/YYYY-MM-DD.csv`. Use `python3 predict_today.py 2027-04-01` for any date.
+Forecasts are saved to `results/forecasts/YYYY-MM-DD.csv`. Use `python3 step4_predict_today.py 2027-04-01` for any date.
 
 ## How to Run
 
+Run the steps in order from the main folder:
+
 ```
 pip3 install -r requirements.txt
-python3 get_data.py           # download 2021-2026 (3-5 minutes, only needed once)
-python3 build_model.py        # tune, train, and test (about 1 minute)
+python3 step1_get_data.py          # download 2021-2026 (3-5 minutes, only needed once)
+python3 step3_build_model.py       # tune, train, and test (about 1 minute)
+python3 step4_predict_today.py     # forecasts for today (or add a date)
 ```
+
+`step2_features.py` doesn't need to be run on its own. `step3` and `step4` use it automatically.
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `get_data.py` | Downloads games, probable starters, and pitcher game logs from the MLB Stats API |
-| `features.py` | Pregame features: Elo, pitcher ratings, rest, bullpen (all leak-free) |
-| `build_model.py` | Tunes, selects features, trains on 2022–2025, tests on 2026, saves charts |
-| `predict_today.py` | Forecasts for any date using the saved model |
-| `data/` | 14,601 games and 52,226 pitcher appearances, 2021–2026 |
-| `predictions_2026.csv` | Pregame probability and features for every 2026 game |
-| `results_2026.csv`, `feature_tests_2025.csv` | The results tables above |
-| `model_state.json` | Saved ratings and model weights used by `predict_today.py` |
-| `elo_model.py`, `games_2026.csv`, `elo_predictions_2026.csv` | Version 1 (Elo only, 2026) |
+| Step | File | What it does |
+|---|---|---|
+| 1 | `step1_get_data.py` | Downloads games, probable starters, and pitcher game logs from the MLB Stats API |
+| 2 | `step2_features.py` | Pregame features: Elo, pitcher ratings, rest, bullpen (all leak-free) |
+| 3 | `step3_build_model.py` | Tunes, selects features, trains on 2022–2025, tests on 2026, saves charts |
+| 4 | `step4_predict_today.py` | Forecasts for any date using the saved model |
+| | `data/` | 14,601 games and 52,226 pitcher appearances, 2021–2026 |
+| | `results/` | Charts, the 2026 predictions for every game, the results tables, and the saved model (`model_state.json`) |
+| | `version1/` | The first version: Elo only, tested on 2026 (run `elo_model.py` from inside this folder) |
 
 ## Data
 
