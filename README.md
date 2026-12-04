@@ -1,6 +1,7 @@
 # MLB Game Forecast Model
 
-An independent MLB forecasting project. The model gives a win probability for every game using only information available **before first pitch**, then grades each forecast against the final result. Hits and misses both stay on the record.
+## About This Project
+
 
 ## 2026 Season Results (out-of-sample)
 
